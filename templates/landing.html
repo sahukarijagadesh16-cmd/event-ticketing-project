@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventFlow — Smart Event Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple:       #534AB7;
+    --purple-dark:  #3C3489;
+    --purple-deep:  #26215C;
+    --purple-mid:   #7F77DD;
+    --purple-light: #AFA9EC;
+    --purple-tint:  #EEEDFE;
+    --purple-soft:  #f5f3ff;
+    --green:        #1D9E75;
+    --green-light:  #E1F5EE;
+    --amber:        #BA7517;
+    --amber-light:  #FAEEDA;
+    --text:         #1a1830;
+    --text-muted:   #6b6880;
+    --text-hint:    #a09cb8;
+    --border:       #e0dcff;
+    --white:        #ffffff;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: #f8f7ff;
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    background: var(--purple);
+    padding: 0 5%;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 24px rgba(83,74,183,.25);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .nav-logo-icon {
+    width: 34px;
+    height: 34px;
+    background: rgba(255,255,255,.15);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+  }
+
+  .nav-logo-text {
+    font-size: 18px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -.01em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn-ghost {
+    background: rgba(255,255,255,.12);
+    color: rgba(255,255,255,.9);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 20px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .2s;
+  }
+
+  .nav-btn-ghost:hover { background: rgba(255,255,255,.2); }
+
+  .nav-btn-solid {
+    background: white;
+    color: var(--purple);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 20px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity .2s;
+  }
+
+  .nav-btn-solid:hover { opacity: .9; }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 80px 5% 64px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--purple-tint);
+    color: var(--purple);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    letter-spacing: .02em;
+  }
+
+  .hero-badge-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: .6; transform: scale(.8); }
+  }
+
+  .hero-title {
+    font-size: clamp(30px, 4vw, 46px);
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    margin-bottom: 18px;
+  }
+
+  .hero-title .accent {
+    color: var(--purple);
+    position: relative;
+  }
+
+  .hero-title .accent::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--purple), var(--purple-light));
+    border-radius: 2px;
+  }
+
+  .hero-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.75;
+    margin-bottom: 32px;
+    max-width: 460px;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--purple) 0%, var(--purple-dark) 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 20px rgba(83,74,183,.35);
+    transition: transform .2s, box-shadow .2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(83,74,183,.4);
+  }
+
+  .btn-secondary {
+    background: white;
+    color: var(--purple);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 24px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color .2s, background .2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--purple-light);
+    background: var(--purple-tint);
+  }
+
+  .hero-trust {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-hint);
+  }
+
+  .hero-trust-avatars {
+    display: flex;
+  }
+
+  .hero-trust-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid white;
+    margin-right: -8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: white;
+  }
+
+  /* ── HERO CARD (right side) ── */
+  .hero-card {
+    background: white;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(83,74,183,.12);
+    animation: float 5s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+  }
+
+  .hero-card-header {
+    background: var(--purple);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .hero-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+  }
+
+  .hero-card-live {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,.15);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: white;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  .hero-card-body { padding: 18px 20px; }
+
+  .hero-card-event {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .hero-card-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .progress-label span:first-child { color: var(--text-muted); font-weight: 500; }
+  .progress-label span:last-child  { color: var(--purple); font-weight: 700; }
+
+  .progress-track {
+    background: var(--purple-tint);
+    border-radius: 8px;
+    height: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--purple) 0%, var(--purple-mid) 100%);
+    position: relative;
+    overflow: hidden;
+    transition: width 1.5s ease;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0%   { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  .hero-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .hcs {
+    background: var(--purple-soft);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .hcs-num {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .hcs-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .hero-card-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .hca {
+    flex: 1;
+    border: none;
+    border-radius: 8px;
+    padding: 9px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+
+  .hca:hover { opacity: .85; }
+  .hca-primary { background: var(--purple); color: white; }
+  .hca-ghost   { background: var(--purple-tint); color: var(--purple); }
+
+  /* ── FEATURES ── */
+  .features {
+    padding: 80px 5%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -.02em;
+    margin-bottom: 10px;
+  }
+
+  .section-sub {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 48px;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .features-grid { grid-template-columns: repeat(2, 1fr); }
+    .hero          { grid-template-columns: 1fr; }
+    .hero-card     { display: none; }
+  }
+
+  @media (max-width: 540px) {
+    .features-grid { grid-template-columns: 1fr; }
+  }
+
+  .feature-card {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    transition: transform .25s, box-shadow .25s, border-color .25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--purple), var(--purple-light));
+    opacity: 0;
+    transition: opacity .25s;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(83,74,183,.12);
+    border-color: var(--purple-light);
+  }
+
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+
+  .fi-purple { background: var(--purple-tint); }
+  .fi-green  { background: var(--green-light); }
+  .fi-amber  { background: var(--amber-light); }
+  .fi-blue   { background: #e6f1fb; }
+
+  .feature-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: -.01em;
+  }
+
+  .feature-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .how {
+    background: var(--purple);
+    padding: 80px 5%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .how::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.04);
+  }
+
+  .how::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -40px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.03);
+  }
+
+  .how-inner { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+
+  .how .section-label { color: #AFA9EC; }
+  .how .section-title { color: white; }
+  .how .section-sub   { color: rgba(255,255,255,.6); }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 760px) {
+    .steps { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .step {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    transition: background .2s;
+  }
+
+  .step:hover { background: rgba(255,255,255,.12); }
+
+  .step-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,.15);
+    color: white;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  .step-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 8px;
+  }
+
+  .step-desc {
+    font-size: 12px;
+    color: rgba(255,255,255,.6);
+    line-height: 1.65;
+  }
+
+  /* ── CTA SECTION ── */
+  .cta-section {
+    padding: 80px 5%;
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .cta-section .section-title { margin-bottom: 14px; }
+  .cta-section .section-sub   { margin-bottom: 32px; }
+
+  .cta-btns {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--purple-deep);
+    padding: 28px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-logo {
+    font-size: 16px;
+    font-weight: 800;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .footer-copy {
+    font-size: 12px;
+    color: rgba(255,255,255,.4);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    font-size: 12px;
+    color: rgba(255,255,255,.5);
+    text-decoration: none;
+    transition: color .2s;
+  }
+
+  .footer-links a:hover { color: rgba(255,255,255,.9); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="/">
+    <div class="nav-logo-icon">🎪</div>
+    <span class="nav-logo-text">EventFlow</span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-btn-ghost" href="/auth/login">Sign In</a>
+    <a class="nav-btn-solid" href="/auth/signup">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge">
+      <div class="hero-badge-dot"></div>
+      Trusted by event organizers
+    </div>
+    <h1 class="hero-title">
+      The smartest way<br>to run your <span class="accent">events.</span>
+    </h1>
+    <p class="hero-desc">
+      Create events, share registration links, scan QR tickets and track every attendee in real time — all from one clean dashboard.
+    </p>
+    <div class="hero-cta">
+      <a class="btn-primary" href="/auth/signup">
+        Create Free Account →
+      </a>
+      <a class="btn-secondary" href="/auth/login">
+        Sign In
+      </a>
+    </div>
+    <div class="hero-trust">
+      <div class="hero-trust-avatars">
+        <div class="hero-trust-avatar" style="background:#534AB7">AK</div>
+        <div class="hero-trust-avatar" style="background:#7F77DD">PR</div>
+        <div class="hero-trust-avatar" style="background:#1D9E75">SR</div>
+        <div class="hero-trust-avatar" style="background:#BA7517">MK</div>
+      </div>
+      <span>Organizers managing their events with EventFlow</span>
+    </div>
+  </div>
+
+  <!-- floating dashboard card -->
+  <div class="hero-card">
+    <div class="hero-card-header">
+      <span class="hero-card-title">Live Event Dashboard</span>
+      <div class="hero-card-live">
+        <div class="live-dot"></div>
+        Live
+      </div>
+    </div>
+    <div class="hero-card-body">
+      <div class="hero-card-event">Annual Tech Fest 2026</div>
+      <div class="hero-card-meta">📍 Main Auditorium &nbsp;·&nbsp; 📅 26 Mar 2026</div>
+
+      <div class="progress-label">
+        <span>Registration Progress</span>
+        <span>130 / 200 &nbsp;·&nbsp; 65%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:65%"></div>
+      </div>
+
+      <div class="hero-card-stats">
+        <div class="hcs">
+          <div class="hcs-num" style="color:#534AB7">130</div>
+          <div class="hcs-label">Registered</div>
+        </div>
+        <div class="hcs">
+          <div class="hcs-num" style="color:#1D9E75">94</div>
+          <div class="hcs-label">Checked In</div>
+        </div>
+        <div class="hcs">
+          <div class="hcs-num" style="color:#BA7517">36</div>
+          <div class="hcs-label">Unpaid</div>
+        </div>
+      </div>
+
+      <div class="hero-card-actions">
+        <button class="hca hca-primary">View Attendance</button>
+        <button class="hca hca-ghost">Scan QR</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES — 4 cards -->
+<section class="features">
+  <p class="section-label">What we offer</p>
+  <h2 class="section-title">Everything you need to run events</h2>
+  <p class="section-sub">Four powerful tools, one simple platform. No tech skills required.</p>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon fi-purple">🎫</div>
+      <div class="feature-title">QR Code Tickets</div>
+      <p class="feature-desc">Every registered attendee gets a unique QR code ticket instantly. No printing, no manual entry.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon fi-green">📱</div>
+      <div class="feature-title">Mobile Scanner</div>
+      <p class="feature-desc">Scan tickets right from your phone camera. Works on any device, no app download needed.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon fi-amber">📊</div>
+      <div class="feature-title">Real-time Tracking</div>
+      <p class="feature-desc">Watch registrations and check-ins happen live. Export your full attendee list as CSV anytime.</p>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon fi-blue">∞</div>
+      <div class="feature-title">Multi-event Support</div>
+      <p class="feature-desc">Manage unlimited events under one account. Each event gets its own registration link and dashboard.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <div class="how-inner">
+    <p class="section-label">How it works</p>
+    <h2 class="section-title">Up and running in minutes</h2>
+    <p class="section-sub">Four simple steps from setup to check-in.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Create your event</div>
+        <p class="step-desc">Add title, date, venue and capacity. Takes less than a minute.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Share the link</div>
+        <p class="step-desc">Copy your unique registration link and share it anywhere — WhatsApp, email, social.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Attendees register</div>
+        <p class="step-desc">They fill in name and phone. They get a QR ticket instantly on screen.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">Scan & check in</div>
+        <p class="step-desc">Open the scanner on your phone at the gate. Scan, confirm, done.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <p class="section-label">Get started today</p>
+  <h2 class="section-title">Ready to run your next event?</h2>
+  <p class="section-sub">It's free to get started. No credit card, no setup fees, no complexity.</p>
+  <div class="cta-btns">
+    <a class="btn-primary" href="/auth/signup">Create Free Account →</a>
+    <a class="btn-secondary" href="/auth/login">Sign In to Dashboard</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a class="footer-logo" href="/">
+    <span>🎪</span> EventFlow
+  </a>
+  <span class="footer-copy">&copy; 2026 EventFlow. Built for event organizers.</span>
+  <div class="footer-links">
+    <a href="/auth/signup">Sign Up</a>
+    <a href="/auth/login">Login</a>
+  </div>
+</footer>
+
+</body>
+</html>

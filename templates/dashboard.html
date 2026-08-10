@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/css/base.css">
+<title>Dashboard – EventFlow</title>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎪</div><span class="nav-logo-text">EventFlow</span></a>
+  <div class="nav-right">
+    <a class="nav-name" href="/auth/profile">{{ organizer.name }}</a>
+    <a class="nav-logout" href="/auth/logout">Logout</a>
+  </div>
+</nav>
+
+{% if success %}
+<div style="background:var(--green-light);border-bottom:1.5px solid #9FE1CB;color:var(--green);font-size:13px;font-weight:600;padding:10px 5%;text-align:center" id="flash">
+  {{ success }}
+</div>
+{% endif %}
+
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1830;color:white;font-size:13px;font-weight:600;padding:10px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:999">
+  Link copied!
+</div>
+
+<div class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px">
+    <div>
+      <div class="page-title">My Events</div>
+      <div class="page-sub" style="margin-bottom:0">{{ events|length }} event{{ "s" if events|length != 1 else "" }}</div>
+    </div>
+    <a href="/events/create" class="btn btn-primary">+ Create Event</a>
+  </div>
+
+  {% if events %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px">
+    {% for event in events %}
+    <div class="card" style="transition:box-shadow .2s;{% if event.is_deleted %}opacity:0.75;{% endif %}" onmouseover="this.style.boxShadow='0 8px 32px rgba(83,74,183,.12)'" onmouseout="this.style.boxShadow='none'">
+      <div style="height:4px;background:linear-gradient(90deg,var(--purple),var(--purple-mid))"></div>
+      <div style="padding:20px">
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+          <div style="font-size:16px;font-weight:900;color:var(--text);line-height:1.25;letter-spacing:-.01em">{{ event.title }}</div>
+          <span class="badge {% if event.is_deleted %}badge-cancelled{% elif event.is_active %}badge-active{% else %}badge-closed{% endif %}" style="flex-shrink:0">
+          {% if event.is_deleted %}Cancelled{% elif event.is_active %}Active{% else %}Closed{% endif %}
+          </span>
+        </div>
+
+        {% if event.description %}
+        <div style="font-size:12px;color:var(--text-hint);margin-bottom:8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical">{{ event.description }}</div>
+        {% endif %}
+
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;display:flex;flex-direction:column;gap:3px">
+          <span>📍 {{ event.venue or "Venue not set" }}</span>
+          <span>📅 {{ event.date.strftime("%d %b %Y, %I:%M %p") }}</span>
+        </div>
+
+        <!-- BUG-L8: clamp progress bar to 100% max -->
+        {% set pct = [((event.total / event.capacity) * 100)|int, 100]|min %}
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px">
+            <span style="color:var(--text-muted);font-weight:500">Registration</span>
+            <span style="color:var(--purple);font-weight:700">{{ event.total }} / {{ event.capacity }}</span>
+          </div>
+          <div style="background:var(--purple-tint);border-radius:8px;height:8px;overflow:hidden">
+            <div style="height:100%;border-radius:8px;background:linear-gradient(90deg,var(--purple),var(--purple-mid));width:{{ pct }}%"></div>
+          </div>
+        </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px">
+          <div style="background:var(--purple-soft);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--green)">{{ event.checked }}</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:500;margin-top:1px">Checked In</div>
+        </div>
+        <div style="background:var(--purple-soft);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--green)">{{ event.paid }}</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:500;margin-top:1px">Paid</div>
+        </div>
+        <div style="background:var(--purple-soft);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--amber)">{{ event.unpaid }}</div>
+           <div style="font-size:10px;color:var(--text-muted);font-weight:500;margin-top:1px">Unpaid</div>
+        </div>
+        <div style="background:var(--purple-soft);border-radius:10px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:900;color:var(--purple)">{{ [event.capacity - event.total, 0]|max }}</div>
+          <div style="font-size:10px;color:var(--text-muted);font-weight:500;margin-top:1px">Spots Left</div>
+        </div>
+      </div>
+
+     -- <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1.5px solid var(--border-light)">
+          <a href="/events/{{ event.id }}/attendance" class="btn btn-ghost btn-xs">View Attendance</a>
+          <a href="/events/{{ event.id }}/export" class="btn btn-xs" style="background:#f1f0f8;color:var(--text-muted)">Export CSV</a>
+          {% if not event.is_deleted %}
+            <a href="/admin/scan/{{ event.id }}" class="btn btn-xs" style="background:var(--green-light);color:var(--green)">Scan QR</a>
+            <a href="/events/{{ event.id }}/edit" class="btn btn-xs" style="background:var(--amber-light);color:var(--amber)">Edit</a>
+            <button onclick="copyLink('{{ request.base_url }}events/{{ event.id }}/register')" class="btn btn-xs" style="background:#f1f0f8;color:var(--text-muted)">Copy Link</button>
+         {% endif %}
+        </div>
+        {% if not event.is_deleted %}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+            <form method="post" action="/events/{{ event.id }}/toggle" style="display:inline">
+            <button class="btn btn-xs" style="background:{% if event.is_active %}#fff8ee{% else %}var(--green-light){% endif %};color:{% if event.is_active %}var(--amber){% else %}var(--green){% endif %}">
+        {% if event.is_active %}Close Reg.{% else %}Reopen Reg.{% endif %}
+        </button>
+          </form>
+          <form method="post" action="/events/{{ event.id }}/duplicate" style="display:inline">
+          <button class="btn btn-xs" style="background:var(--purple-tint);color:var(--purple)" title="Creates a copy to reuse details — opens edit page to set new date">Reuse Event</button>
+          </form>
+          <button class="btn btn-xs btn-danger" data-id="{{ event.id }}" data-title="{{ event.title | e }}" onclick="confirmCancel(this)">Cancel Event</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px 20px">
+    <div style="font-size:40px;margin-bottom:16px">🎪</div>
+    <div style="font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px">No events yet</div>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:24px">Create your first event and start managing attendance in minutes.</p>
+    <a href="/events/create" class="btn btn-primary">+ Create Your First Event</a>
+  </div>
+  {% endif %}
+</div>
+
+{% for event in events %}
+<form id="cancel-form-{{ event.id }}" method="post" action="/events/{{ event.id }}/delete" style="display:none"></form>
+{% endfor %}
+
+<script>
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.opacity = "1";
+  setTimeout(() => t.style.opacity = "0", 2500);
+}
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => showToast("Registration link copied!"));
+}
+// BUG-E2: read title from data attribute — no JS string injection risk
+function confirmCancel(btn) {
+  const id    = btn.dataset.id;
+  const title = btn.dataset.title;
+  if (confirm(`Cancel "${title}"?\n\nThis will:\n• Hide the event from your dashboard\n• Close registrations\n• Preserve all attendee data`)) {
+    document.getElementById("cancel-form-" + id).submit();
+  }
+}
+// BUG-C4: remove ?success param from URL after flash shown, prevents re-show on F5
+const flash = document.getElementById("flash");
+if (flash) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("success");
+  window.history.replaceState({}, "", url.toString());
+  setTimeout(() => {
+    flash.style.transition = "opacity .5s";
+    flash.style.opacity = "0";
+    setTimeout(() => flash.remove(), 500);
+  }, 4000);
+}
+</script>
+</body>
+</html>

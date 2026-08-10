@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>{{ event.title }} – Attendees</title>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<nav class="bg-white shadow px-6 py-4 flex justify-between items-center">
+  <a href="/dashboard" class="text-blue-700 font-bold text-lg">← Dashboard</a>
+  <span class="text-gray-500 text-sm">{{ organizer.name }}</span>
+</nav>
+
+<div class="max-w-5xl mx-auto px-4 py-8">
+
+  <!-- Header -->
+  <div class="flex justify-between items-start mb-1 flex-wrap gap-2">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-800">{{ event.title }}</h2>
+      <p class="text-gray-400 text-sm">{{ event.date.strftime("%d %b %Y, %I:%M %p") }} · {{ event.venue or "No venue" }}</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="/events/{{ event.id }}/export"
+        class="bg-green-600 hover:bg-green-700 text-white text-sm px-4 py-2 rounded-lg font-semibold transition">
+        Export CSV
+      </a>
+      <a href="/admin/scan/{{ event.id }}"
+        class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg font-semibold transition">
+        Scan QR
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-3 gap-4 my-6">
+    <div class="bg-white rounded-xl shadow p-4 text-center">
+      <p class="text-2xl font-bold text-gray-800">{{ total }}</p>
+      <p class="text-xs text-gray-400 mt-1">Total Registered</p>
+    </div>
+    <div class="bg-green-50 rounded-xl shadow p-4 text-center">
+      <p class="text-2xl font-bold text-green-600">{{ checked }}</p>
+      <p class="text-xs text-gray-400 mt-1">Checked In</p>
+    </div>
+    <div class="bg-yellow-50 rounded-xl shadow p-4 text-center">
+      <p class="text-2xl font-bold text-yellow-600">{{ unpaid }}</p>
+      <p class="text-xs text-gray-400 mt-1">Unpaid</p>
+    </div>
+  </div>
+
+  <!-- Search + Filter -->
+  <div class="bg-white rounded-xl shadow px-5 py-4 mb-4">
+    <form method="get" class="flex flex-col sm:flex-row gap-3">
+      <input name="q" value="{{ q }}" placeholder="Search by name or phone..."
+        class="flex-1 p-2.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-400 outline-none">
+      <select name="filter_by"
+        class="p-2.5 border rounded-lg text-sm focus:ring-2 focus:ring-blue-400 outline-none">
+        <option value="all" {% if filter_by == "all" %}selected{% endif %}>All</option>
+        <option value="unpaid" {% if filter_by == "unpaid" %}selected{% endif %}>Unpaid</option>
+        <option value="checked" {% if filter_by == "checked" %}selected{% endif %}>Checked In</option>
+        <option value="unchecked" {% if filter_by == "unchecked" %}selected{% endif %}>Not Checked In</option>
+      </select>
+      <button class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+        Search
+      </button>
+      {% if q or filter_by != "all" %}
+      <a href="/events/{{ event.id }}/detail"
+        class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-4 py-2.5 rounded-lg text-sm font-medium transition text-center">
+        Clear
+      </a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Attendee Table -->
+  {% if registrations %}
+  <div class="bg-white rounded-xl shadow overflow-hidden">
+    <div class="px-5 py-3 border-b flex justify-between items-center">
+      <h3 class="font-semibold text-gray-700 text-sm">
+        {{ registrations|length }} attendee{{ "s" if registrations|length != 1 else "" }}
+        {% if q or filter_by != "all" %}<span class="text-gray-400 font-normal">(filtered)</span>{% endif %}
+      </h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
+          <tr>
+            <th class="px-4 py-3 text-left">#</th>
+            <th class="px-4 py-3 text-left">Name</th>
+            <th class="px-4 py-3 text-left">Phone</th>
+            <th class="px-4 py-3 text-left">Payment</th>
+            <th class="px-4 py-3 text-left">Check-in</th>
+            <th class="px-4 py-3 text-left">Registered</th>
+            <th class="px-4 py-3 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for reg in registrations %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-gray-400 text-xs">{{ loop.index }}</td>
+            <td class="px-4 py-3 font-medium text-gray-800">{{ reg.name }}</td>
+            <td class="px-4 py-3 text-gray-500">{{ reg.phone }}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium
+                {% if reg.payment_status == 'paid' %}bg-green-100 text-green-700
+                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                {{ reg.payment_status }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium
+                {% if reg.checked_in %}bg-green-100 text-green-700
+                {% else %}bg-gray-100 text-gray-500{% endif %}">
+                {% if reg.checked_in %}Yes{% else %}No{% endif %}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-gray-400 text-xs">
+              {{ reg.created_at.strftime("%d %b, %I:%M %p") }}
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex gap-1 flex-wrap">
+                {% if reg.payment_status == "unpaid" %}
+                <form method="post" action="/events/{{ event.id }}/registrations/{{ reg.id }}/pay">
+                  <button class="bg-yellow-100 hover:bg-yellow-200 text-yellow-800 text-xs px-2 py-1 rounded font-medium transition">
+                    Mark Paid
+                  </button>
+                </form>
+                {% endif %}
+                <form method="post" action="/events/{{ event.id }}/registrations/{{ reg.id }}/checkin">
+                  <button class="{% if reg.checked_in %}bg-red-100 hover:bg-red-200 text-red-700{% else %}bg-blue-100 hover:bg-blue-200 text-blue-700{% endif %} text-xs px-2 py-1 rounded font-medium transition">
+                    {% if reg.checked_in %}Undo Check-in{% else %}Check In{% endif %}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-xl shadow p-10 text-center text-gray-400">
+    {% if q or filter_by != "all" %}
+    No attendees match your search.
+    {% else %}
+    No registrations yet.
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

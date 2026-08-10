@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/css/base.css">
+<title>Edit Event – EventFlow</title>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎪</div><span class="nav-logo-text">EventFlow</span></a>
+  <div class="nav-right">
+    <a class="nav-back" href="/dashboard">← Dashboard</a>
+  </div>
+</nav>
+<div class="page-sm">
+  <div style="margin-bottom:28px">
+    <div class="page-title">Edit Event</div>
+    <div class="page-sub">Changes will apply to the registration page immediately</div>
+  </div>
+  {% if errors %}
+  <div class="alert alert-error">
+    {% for e in errors %}<div>• {{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+  <div class="card">
+    <div style="padding:20px 24px;border-bottom:1.5px solid var(--border-light);background:var(--purple-soft)">
+      <div style="font-size:13px;font-weight:700;color:var(--purple)">Edit Details</div>
+    </div>
+    <div style="padding:24px">
+      <form method="post">
+        <div class="field">
+          <label>Event Title *</label>
+          <input name="title" required maxlength="200" value="{{ form.title if form else event.title }}">
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea name="description" maxlength="500">{{ form.description if form else (event.description or '') }}</textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="field">
+            <label>Date & Time *</label>
+            <input name="date" type="datetime-local" required id="event-date"
+              value="{{ form.date if form else event.date.strftime('%Y-%m-%dT%H:%M') }}">
+            <span class="field-hint">Cannot be in the past</span>
+          </div>
+          <div class="field">
+            <label>Capacity *</label>
+            <input name="capacity" type="number" min="1" max="100000" required value="{{ form.capacity if form else event.capacity }}">
+            <span class="field-hint">Cannot go below registered count</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Venue</label>
+          <input name="venue" maxlength="200" value="{{ form.venue if form else (event.venue or '') }}">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn btn-primary">Save Changes →</button>
+          <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  const input = document.getElementById("event-date");
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  input.min = now.toISOString().slice(0, 16);
+</script>
+</body>
+</html>

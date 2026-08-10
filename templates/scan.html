@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/css/base.css">
+<script src="https://unpkg.com/html5-qrcode"></script>
+<title>Scan – {{ event.title if event else "Ticket" }}</title>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎪</div><span class="nav-logo-text">EventFlow</span></a>
+  <div class="nav-right">
+    <a class="nav-back" href="/dashboard">← Dashboard</a>
+  </div>
+</nav>
+
+<div style="max-width:480px;margin:0 auto;padding:32px 16px">
+  {% if event %}
+  <div style="text-align:center;margin-bottom:20px">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--purple);margin-bottom:4px">Scanning for</div>
+    <div style="font-size:18px;font-weight:900;color:var(--text)">{{ event.title }}</div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:2px">{{ event.date.strftime("%d %b %Y, %I:%M %p") }}</div>
+  </div>
+  {% endif %}
+
+  <div id="camera-error" style="display:none" class="alert alert-error">
+    Camera access denied. Please allow camera permission and reload the page.
+  </div>
+
+  <div style="background:white;border:1.5px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 32px rgba(83,74,183,.1)">
+    <div style="background:var(--purple);padding:12px 16px;text-align:center">
+      <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.85)">Point camera at QR ticket</div>
+    </div>
+    <div id="reader" style="width:100%;background:#0d0d14"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <button id="reset-btn" onclick="resetScanner()" class="btn btn-primary btn-full" style="display:none;margin-top:12px">
+    Scan Next Ticket →
+  </button>
+</div>
+
+<script>
+const EVENT_ID = "{{ event.id if event else '' }}";
+let scanner = new Html5Qrcode("reader");
+let scanning = true;
+
+scanner.start(
+  { facingMode: "environment" },
+  { fps: 10, qrbox: 240 },
+  onScanSuccess
+).catch(() => {
+  document.getElementById("camera-error").style.display = "flex";
+  document.getElementById("reader").style.display = "none";
+});
+
+function onScanSuccess(decodedText) {
+  if (!scanning) return;
+  scanning = false;
+  scanner.pause();
+
+  fetch(`/api/verify/${decodedText}?event_id=${EVENT_ID}`)
+    .then(r => r.json())
+    .then(data => {
+      const resetBtn = document.getElementById("reset-btn");
+      resetBtn.style.display = "flex";
+      const result = document.getElementById("result");
+
+      if (data.status === "wrong_event") {
+        result.innerHTML = `<div style="background:#fff8ee;border:1.5px solid #f5c44d;border-radius:14px;padding:20px;text-align:center"><div style="font-size:28px;margin-bottom:8px">⚠️</div><div style="font-size:16px;font-weight:900;color:#854F0B">Wrong Event</div><div style="font-size:13px;color:#BA7517;margin-top:4px">This ticket is not valid for this event.</div></div>`;
+      } else if (data.status === "unpaid") {
+        result.innerHTML = `<div style="background:var(--amber-light);border:1.5px solid #EF9F27;border-radius:14px;padding:20px;text-align:center"><div style="font-size:18px;font-weight:900;color:var(--text);margin-bottom:4px">${data.name}</div><div style="font-size:13px;color:var(--amber);margin-bottom:14px">Payment Pending</div><button onclick="confirmPay('${decodedText}')" class="btn btn-primary btn-full" style="background:var(--amber);box-shadow:none">Confirm Cash Received</button></div>`;
+      } else if (data.status === "paid") {
+        fetch(`/api/checkin/${decodedText}`, {method:"POST"}).then(r=>r.json()).then(d => {
+          if (d.status === "duplicate") {
+            result.innerHTML = `<div style="background:var(--red-light);border:1.5px solid #F09595;border-radius:14px;padding:20px;text-align:center"><div style="font-size:28px;margin-bottom:8px">✗</div><div style="font-size:16px;font-weight:900;color:var(--red)">Duplicate Ticket</div><div style="font-size:13px;color:var(--red);margin-top:4px">${d.name} already checked in</div></div>`;
+          } else {
+            result.innerHTML = `<div style="background:var(--green-light);border:1.5px solid #5DCAA5;border-radius:14px;padding:20px;text-align:center"><div style="font-size:28px;margin-bottom:8px">✓</div><div style="font-size:16px;font-weight:900;color:var(--green)">Access Granted</div><div style="font-size:13px;color:var(--green);margin-top:4px">${d.name}</div></div>`;
+          }
+        });
+      } else if (data.status === "duplicate") {
+        result.innerHTML = `<div style="background:var(--red-light);border:1.5px solid #F09595;border-radius:14px;padding:20px;text-align:center"><div style="font-size:28px;margin-bottom:8px">✗</div><div style="font-size:16px;font-weight:900;color:var(--red)">Duplicate Ticket</div><div style="font-size:13px;color:var(--red);margin-top:4px">${data.name} already checked in</div></div>`;
+      } else {
+        result.innerHTML = `<div style="background:#f1f0f8;border:1.5px solid var(--border);border-radius:14px;padding:20px;text-align:center"><div style="font-size:14px;font-weight:700;color:var(--text-muted)">Ticket not found</div></div>`;
+      }
+    });
+}
+
+function confirmPay(uuid) {
+  fetch(`/api/pay/${uuid}`, {method:"POST"}).then(r=>r.json()).then(() => {
+    fetch(`/api/checkin/${uuid}`, {method:"POST"}).then(r=>r.json()).then(d => {
+      document.getElementById("result").innerHTML = `<div style="background:var(--green-light);border:1.5px solid #5DCAA5;border-radius:14px;padding:20px;text-align:center"><div style="font-size:28px;margin-bottom:8px">✓</div><div style="font-size:16px;font-weight:900;color:var(--green)">Access Granted</div><div style="font-size:13px;color:var(--green);margin-top:4px">${d.name} — cash confirmed</div></div>`;
+    });
+  });
+}
+
+function resetScanner() {
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("reset-btn").style.display = "none";
+  scanning = true;
+  scanner.resume();
+}
+</script>
+</body>
+</html>

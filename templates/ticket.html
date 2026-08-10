@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/css/base.css">
+<title>Your Ticket – {{ event.title }}</title>
+<style>
+  .ticket-wrap {
+    min-height: calc(100vh - 60px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px 16px;
+    background: var(--bg);
+  }
+  .ticket {
+    width: 100%; max-width: 380px;
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 20px 60px rgba(83,74,183,.15);
+  }
+  .ticket-head {
+    background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+    padding: 28px 24px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .ticket-head::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,.06);
+  }
+  .ticket-brand {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255,255,255,.6); margin-bottom: 12px;
+  }
+  .ticket-event {
+    font-size: 20px; font-weight: 900;
+    color: white; line-height: 1.25; margin-bottom: 10px;
+    letter-spacing: -.01em;
+  }
+  .ticket-meta {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; color: rgba(255,255,255,.7);
+  }
+  .ticket-tear {
+    display: flex; align-items: center;
+    background: var(--bg); padding: 0 16px;
+    position: relative;
+  }
+  .tear-circle {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--bg); border: 1.5px solid var(--border);
+    flex-shrink: 0; margin: -9px 0;
+  }
+  .tear-line {
+    flex: 1; border-top: 2px dashed var(--border);
+    margin: 0 10px;
+  }
+  .ticket-body {
+    padding: 24px; text-align: center;
+  }
+  .ticket-name {
+    font-size: 22px; font-weight: 900;
+    color: var(--text); margin-bottom: 4px; letter-spacing: -.01em;
+  }
+  .ticket-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--green-light); color: var(--green);
+    font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .ticket-qr-wrap {
+    background: var(--purple-soft);
+    border-radius: 16px; padding: 16px;
+    display: inline-block; margin-bottom: 14px;
+    border: 1.5px solid var(--border);
+  }
+  .ticket-hint {
+    font-size: 12px; color: var(--text-hint);
+    line-height: 1.5;
+  }
+  .ticket-footer {
+    background: var(--purple-soft);
+    padding: 12px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1.5px dashed var(--border);
+  }
+  .ticket-footer span {
+    font-size: 11px; color: var(--text-muted); font-weight: 500;
+  }
+  .ticket-footer strong {
+    font-size: 11px; color: var(--purple); font-weight: 700;
+  }
+  @media print {
+    nav, .print-hide { display: none; }
+    .ticket-wrap { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<nav class="nav print-hide">
+  <a class="nav-logo" href="/">
+    <div class="nav-logo-icon">🎪</div>
+    <span class="nav-logo-text">EventFlow</span>
+  </a>
+</nav>
+
+<div class="ticket-wrap">
+  <div>
+    <div class="ticket">
+      <div class="ticket-head">
+        <div class="ticket-brand">EventFlow &nbsp;·&nbsp; Official Ticket</div>
+        <div class="ticket-event">{{ event.title }}</div>
+        <div class="ticket-meta">
+          <span>📍 {{ event.venue or "Venue TBD" }}</span>
+          <span>📅 {{ event.date.strftime("%d %b %Y, %I:%M %p") }}</span>
+        </div>
+      </div>
+
+      <div class="ticket-tear">
+        <div class="tear-circle"></div>
+        <div class="tear-line"></div>
+        <div class="tear-circle"></div>
+      </div>
+
+      <div class="ticket-body">
+        <div class="ticket-name">{{ user.name }}</div>
+        <div class="ticket-status">
+          <span style="width:6px;height:6px;background:var(--green);border-radius:50%;display:inline-block"></span>
+          Registration Confirmed
+        </div>
+        <div class="ticket-qr-wrap">
+          <img src="data:image/png;base64,{{ qr_code }}" style="width:180px;height:180px;display:block;border-radius:8px">
+        </div>
+        <div class="ticket-hint">Show this QR code at the entry gate.<br>Screenshot or print this page to keep it safe.</div>
+      </div>
+
+      <div class="ticket-footer">
+        <span>Phone: {{ user.phone }}</span>
+        <strong>EventFlow</strong>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px" class="print-hide">
+      <button onclick="window.print()" class="btn btn-ghost btn-sm">
+        🖨️ Print Ticket
+      </button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

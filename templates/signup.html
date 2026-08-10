@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/css/base.css">
+<title>Create Account – EventFlow</title>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="/"><div class="nav-logo-icon">🎪</div><span class="nav-logo-text">EventFlow</span></a>
+</nav>
+<div class="split">
+  <div class="split-left">
+    <div style="margin-bottom:40px">
+      <span style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5)">EventFlow</span>
+    </div>
+    <h1 style="font-size:32px;font-weight:900;color:white;line-height:1.15;margin-bottom:14px;letter-spacing:-.02em">Start managing<br>events smarter.</h1>
+    <p style="font-size:14px;color:rgba(255,255,255,.65);line-height:1.7;margin-bottom:36px">Create your free account and have your first event live in under 5 minutes.</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.75)">
+        <span style="width:20px;height:20px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">✓</span>
+        Create unlimited events
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.75)">
+        <span style="width:20px;height:20px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">✓</span>
+        QR ticket generation included
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.75)">
+        <span style="width:20px;height:20px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">✓</span>
+        Real-time attendance dashboard
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.75)">
+        <span style="width:20px;height:20px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">✓</span>
+        Export attendee list as CSV
+      </div>
+    </div>
+  </div>
+  <div class="split-right">
+    <div style="max-width:360px;width:100%">
+      <h2 style="font-size:24px;font-weight:900;color:var(--text);margin-bottom:4px">Create account</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:28px">Free to get started, no credit card needed</p>
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <form method="post">
+        <div class="field"><label>Your Name</label><input name="name" placeholder="Full name" required maxlength="100"></div>
+        <div class="field"><label>Email</label><input name="email" type="email" placeholder="you@example.com" required></div>
+        <div class="field">
+          <label>Password</label>
+          <input name="password" type="password" placeholder="Min 6 characters" required minlength="6">
+          <span class="field-hint">At least 6 characters</span>
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:8px">Create Account →</button>
+      </form>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:20px">
+        Already have an account? <a href="/auth/login" style="color:var(--purple);font-weight:700;text-decoration:none">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+</body>
+</html>
